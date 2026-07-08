@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe ✨ | Vibe & Win</title>
+  <meta name="description" content="A super clean Gen Z Tic Tac Toe game with smooth animations and vibrant aesthetics. Play now!" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    :root {
+      --bg:       #0a0a12;
+      --surface:  #12121f;
+      --card:     #1a1a2e;
+      --border:   #2a2a44;
+      --accent-x: #a855f7;
+      --accent-o: #22d3ee;
+      --glow-x:   rgba(168,85,247,0.45);
+      --glow-o:   rgba(34,211,238,0.45);
+      --txt:      #f0f0ff;
+      --txt-muted:#7070a0;
+      --gold:     #facc15;
+      --radius:   18px;
+      --radius-sm:10px;
+      --spring:   0.22s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--txt);
+      font-family: 'Space Grotesk', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(130px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width:500px; height:500px;
+      background: radial-gradient(circle, rgba(168,85,247,.2) 0%, transparent 70%);
+      top:-100px; left:-100px;
+      animation: blob 13s ease-in-out infinite alternate;
+    }
+    body::after {
+      width:420px; height:420px;
+      background: radial-gradient(circle, rgba(34,211,238,.16) 0%, transparent 70%);
+      bottom:-80px; right:-80px;
+      animation: blob 10s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes blob { from{transform:translate(0,0) scale(1)} to{transform:translate(45px,35px) scale(1.12)} }
+
+    .game-wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* HEADER */
+    .header { text-align:center; }
+    .header h1 {
+      font-size: clamp(2rem,8vw,2.8rem);
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--accent-x), var(--accent-o));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .tagline {
+      margin-top: 4px;
+      font-size: .82rem;
+      color: var(--txt-muted);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    /* SCOREBOARD */
+    .scoreboard { display:flex; gap:12px; width:100%; }
+    .score-card {
+      flex:1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 10px;
+      text-align: center;
+      transition: border-color .3s, box-shadow .3s, background .3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .score-card::before {
+      content:'';
+      position:absolute; inset:0;
+      border-radius:inherit;
+      opacity:0;
+      transition: opacity .3s;
+    }
+    .score-card.player-x::before { background:linear-gradient(135deg,rgba(168,85,247,.13),transparent); }
+    .score-card.player-o::before { background:linear-gradient(135deg,transparent,rgba(34,211,238,.13)); }
+    .score-card.draw-card::before{ background:linear-gradient(135deg,rgba(250,204,21,.09),transparent); }
+    .score-card.active-card::before { opacity:1; }
+    .score-card.player-x.active-card { border-color:var(--accent-x); box-shadow:0 0 20px var(--glow-x); }
+    .score-card.player-o.active-card { border-color:var(--accent-o); box-shadow:0 0 20px var(--glow-o); }
+
+    .score-label { font-size:.68rem; color:var(--txt-muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:5px; }
+    .score-symbol {
+      font-family:'Space Mono',monospace;
+      font-size:1.3rem; font-weight:700; line-height:1;
+    }
+    .player-x .score-symbol { color:var(--accent-x); }
+    .player-o .score-symbol { color:var(--accent-o); }
+    .draw-card  .score-symbol { color:var(--gold); }
+    .score-number { font-size:1.7rem; font-weight:800; margin-top:4px; }
+
+    /* STATUS */
+    .status-badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 28px;
+      font-size: .93rem;
+      font-weight: 600;
+      transition: all .3s;
+    }
+    .status-badge.turn-x  { border-color:var(--accent-x); color:var(--accent-x); box-shadow:0 0 14px var(--glow-x); }
+    .status-badge.turn-o  { border-color:var(--accent-o); color:var(--accent-o); box-shadow:0 0 14px var(--glow-o); }
+    .status-badge.win-msg { border-color:var(--gold);     color:var(--gold);     box-shadow:0 0 18px rgba(250,204,21,.45); }
+    .status-badge.draw-msg{ border-color:var(--txt-muted);color:var(--txt); }
+
+    /* BOARD */
+    .board {
+      display:grid;
+      grid-template-columns: repeat(3,1fr);
+      gap:12px;
+      width:100%;
+      aspect-ratio:1;
+    }
+
+    .cell {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display:flex; align-items:center; justify-content:center;
+      cursor:pointer;
+      position:relative;
+      overflow:hidden;
+      transition: border-color var(--spring), transform var(--spring), box-shadow var(--spring);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cell::after {
+      content:'';
+      position:absolute; inset:0; border-radius:inherit;
+      background:radial-gradient(circle at center,rgba(255,255,255,.07),transparent 70%);
+      opacity:0; transition:opacity .2s;
+    }
+    .cell:hover:not(.taken):not(.game-over)::after { opacity:1; }
+    .cell:hover:not(.taken):not(.game-over) { transform:scale(1.04); border-color:rgba(255,255,255,.22); }
+    .cell:active:not(.taken):not(.game-over){ transform:scale(.96); }
+
+    .mark {
+      font-family:'Space Mono',monospace;
+      font-size:clamp(2rem,10vw,3.5rem);
+      font-weight:700;
+      opacity:0;
+      transform:scale(.3) rotate(-15deg);
+      transition: opacity .35s cubic-bezier(.34,1.56,.64,1),
+                  transform .35s cubic-bezier(.34,1.56,.64,1);
+      user-select:none;
+    }
+    .cell.taken .mark { opacity:1; transform:scale(1) rotate(0); }
+
+    .cell.mark-x { border-color:rgba(168,85,247,.35); }
+    .cell.mark-x .mark { color:var(--accent-x); text-shadow:0 0 22px var(--glow-x); }
+    .cell.mark-o { border-color:rgba(34,211,238,.35); }
+    .cell.mark-o .mark { color:var(--accent-o); text-shadow:0 0 22px var(--glow-o); }
+
+    .cell.winner {
+      animation: winPop .55s ease forwards;
+    }
+    .cell.winner.mark-x { background:rgba(168,85,247,.18); border-color:var(--accent-x); box-shadow:0 0 26px var(--glow-x); }
+    .cell.winner.mark-o { background:rgba(34,211,238,.18); border-color:var(--accent-o); box-shadow:0 0 26px var(--glow-o); }
+
+    @keyframes winPop {
+      0%  { transform:scale(1); }
+      40% { transform:scale(1.1); }
+      70% { transform:scale(.96); }
+      100%{ transform:scale(1); }
+    }
+
+    .cell.shake { animation:shakeIt .4s ease; }
+    @keyframes shakeIt {
+      0%,100%{transform:translateX(0)}
+      20%{transform:translateX(-7px)}
+      40%{transform:translateX(7px)}
+      60%{transform:translateX(-4px)}
+      80%{transform:translateX(4px)}
+    }
+
+    /* ACTIONS */
+    .actions { display:flex; gap:12px; width:100%; }
+    .btn {
+      flex:1;
+      padding: 13px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--txt);
+      font-family:'Space Grotesk',sans-serif;
+      font-size:.93rem; font-weight:700;
+      cursor:pointer;
+      transition: all var(--spring);
+      position:relative; overflow:hidden;
+    }
+    .btn::before {
+      content:''; position:absolute; inset:0;
+      border-radius:inherit; opacity:0; transition:opacity .2s;
+    }
+    .btn:hover::before { opacity:1; }
+    .btn:hover { transform:translateY(-2px); }
+    .btn:active{ transform:translateY(0); }
+
+    .btn-primary {
+      background: linear-gradient(135deg,var(--accent-x),var(--accent-o));
+      border-color:transparent; color:#fff;
+    }
+    .btn-primary::before { background:linear-gradient(135deg,rgba(255,255,255,.18),transparent); }
+    .btn-primary:hover { box-shadow:0 6px 24px rgba(168,85,247,.5); }
+    .btn-ghost::before { background:rgba(255,255,255,.04); }
+    .btn-ghost:hover   { border-color:rgba(255,255,255,.25); }
+
+    /* CONFETTI */
+    .confetti-wrap {
+      position:fixed; inset:0;
+      pointer-events:none; z-index:999; overflow:hidden;
+    }
+    .cp {
+      position:absolute; top:-20px;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      0%  { transform:translateY(0) rotate(0);   opacity:1; }
+      80% { opacity:1; }
+      100%{ transform:translateY(110vh) rotate(760deg); opacity:0; }
+    }
+
+    .footer { font-size:.72rem; color:var(--txt-muted); letter-spacing:.5px; }
+
+    @media(max-width:360px){
+      .scoreboard{gap:8px}
+      .score-card{padding:10px 6px}
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+
+  <header class="header">
+    <h1>Tic Tac Toe</h1>
+    <p class="tagline">no cap · absolute banger ⚡</p>
+  </header>
+
+  <div class="scoreboard">
+    <div class="score-card player-x active-card" id="scoreX">
+      <div class="score-label">Player</div>
+      <div class="score-symbol">X</div>
+      <div class="score-number" id="sxv">0</div>
+    </div>
+    <div class="score-card draw-card" id="scoreDraw">
+      <div class="score-label">Draw</div>
+      <div class="score-symbol">~</div>
+      <div class="score-number" id="sdv">0</div>
+    </div>
+    <div class="score-card player-o" id="scoreO">
+      <div class="score-label">Player</div>
+      <div class="score-symbol">O</div>
+      <div class="score-number" id="sov">0</div>
+    </div>
+  </div>
+
+  <div class="status-badge turn-x" id="status">Player X's turn 🎯</div>
+
+  <div class="board" id="board" role="grid" aria-label="Tic Tac Toe board"></div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="btnNew"   onclick="restartGame()">🔄 New Game</button>
+    <button class="btn btn-ghost"   id="btnReset" onclick="resetAll()">🗑️ Reset All</button>
+  </div>
+
+  <p class="footer">Chethaa hii Kehedeeee 💜</p>
+</div>
+
+<div class="confetti-wrap" id="conf"></div>
+
+<script>
+  const WIN_COMBOS = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  let board = Array(9).fill(null);
+  let cur   = 'X';
+  let over  = false;
+  let score = { X:0, O:0, D:0 };
+
+  const boardEl  = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const sxv      = document.getElementById('sxv');
+  const sov      = document.getElementById('sov');
+  const sdv      = document.getElementById('sdv');
+  const scoreX   = document.getElementById('scoreX');
+  const scoreO   = document.getElementById('scoreO');
+  const confEl   = document.getElementById('conf');
+
+  // Build 9 cells
+  function buildBoard() {
+    boardEl.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const c = document.createElement('div');
+      c.className = 'cell';
+      c.id = 'c' + i;
+      c.setAttribute('role','gridcell');
+      c.setAttribute('tabindex','0');
+      c.setAttribute('aria-label','Cell ' + (i+1));
+      c.innerHTML = '<span class="mark"></span>';
+      c.addEventListener('click', () => move(i));
+      c.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') move(i); });
+      boardEl.appendChild(c);
+    }
+  }
+
+  function move(i) {
+    if (over || board[i]) {
+      if (board[i]) shake(i);
+      return;
+    }
+    board[i] = cur;
+    renderMark(i);
+
+    const combo = winCombo();
+    if (combo) {
+      finish('win', combo);
+    } else if (board.every(v => v)) {
+      finish('draw');
+    } else {
+      cur = cur === 'X' ? 'O' : 'X';
+      setStatus();
+    }
+  }
+
+  function renderMark(i) {
+    const c = document.getElementById('c'+i);
+    c.classList.add('taken', 'mark-'+cur.toLowerCase());
+    c.querySelector('.mark').textContent = cur;
+  }
+
+  function winCombo() {
+    return WIN_COMBOS.find(([a,b,c]) => board[a] && board[a]===board[b] && board[a]===board[c]) || null;
+  }
+
+  function finish(result, combo) {
+    over = true;
+    document.querySelectorAll('.cell').forEach(c => c.classList.add('game-over'));
+    if (result === 'win') {
+      combo.forEach((i, idx) => {
+        setTimeout(() => document.getElementById('c'+i).classList.add('winner'), idx * 70);
+      });
+      score[cur]++;
+      updateScore();
+      setStatus('win');
+      confetti();
+    } else {
+      score.D++;
+      updateScore();
+      setStatus('draw');
+    }
+  }
+
+  function setStatus(type) {
+    if (!type) {
+      const cls = cur==='X' ? 'turn-x' : 'turn-o';
+      const ico = cur==='X' ? '🎯' : '👾';
+      statusEl.textContent = 'Player '+cur+"'s turn "+ico;
+      statusEl.className   = 'status-badge '+cls;
+      scoreX.classList.toggle('active-card', cur==='X');
+      scoreO.classList.toggle('active-card', cur==='O');
+    } else if (type==='win') {
+      statusEl.textContent = 'Player '+cur+' wins! 🎉';
+      statusEl.className   = 'status-badge win-msg';
+    } else {
+      statusEl.textContent = "It's a draw! 🤝 no diff";
+      statusEl.className   = 'status-badge draw-msg';
+    }
+  }
+
+  function updateScore() {
+    sxv.textContent = score.X;
+    sov.textContent = score.O;
+    sdv.textContent = score.D;
+  }
+
+  function shake(i) {
+    const c = document.getElementById('c'+i);
+    c.classList.remove('shake');
+    void c.offsetWidth;
+    c.classList.add('shake');
+    c.addEventListener('animationend', () => c.classList.remove('shake'), {once:true});
+  }
+
+  function restartGame() {
+    board = Array(9).fill(null);
+    cur   = 'X';
+    over  = false;
+    confEl.innerHTML = '';
+    buildBoard();
+    setStatus();
+    scoreX.classList.add('active-card');
+    scoreO.classList.remove('active-card');
+  }
+
+  function resetAll() {
+    score = { X:0, O:0, D:0 };
+    updateScore();
+    restartGame();
+  }
+
+  function confetti() {
+    const colors = ['#a855f7','#22d3ee','#facc15','#f472b6','#4ade80','#fb923c','#60a5fa'];
+    for (let i = 0; i < 90; i++) {
+      const p = document.createElement('div');
+      p.className = 'cp';
+      const size = 6 + Math.random()*9;
+      p.style.cssText = `
+        left:${Math.random()*100}vw;
+        background:${colors[Math.floor(Math.random()*colors.length)]};
+        width:${size}px; height:${size}px;
+        border-radius:${Math.random()>.5?'50%':'3px'};
+        animation-duration:${1.6+Math.random()*2}s;
+        animation-delay:${Math.random()*.7}s;
+      `;
+      confEl.appendChild(p);
+      p.addEventListener('animationend', () => p.remove());
+    }
+  }
+
+  // Keyboard shortcuts 1-9
+  document.addEventListener('keydown', e => {
+    const n = parseInt(e.key);
+    if (n >= 1 && n <= 9 && !over) move(n-1);
+  });
+
+  // Init
+  buildBoard();
+  setStatus();
+</script>
+</body>
+</html>
